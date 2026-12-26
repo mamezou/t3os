@@ -148,6 +148,7 @@ class DesktopMcpTests(unittest.TestCase):
         with mock.patch.object(subprocess, "run", run):
             self.assertEqual(server.windows(), "0x40000c 2 -4 604 289 notes")
 
+    @unittest.skipUnless(sys.platform == "linux", "needs /proc")
     def test_screenshot_fails_when_its_screen_is_replaced_during_it(self):
         server = load_server()
         server.SHARED_DISPLAY = None
