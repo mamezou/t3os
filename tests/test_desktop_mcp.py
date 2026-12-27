@@ -230,6 +230,22 @@ class DesktopMcpTests(unittest.TestCase):
                 mock.patch.object(subprocess, "run", run):
             self.assertEqual(server.windows(), "0x1 1 2 30 40 M\ufffdller\n0x2 1 2 30 40 café")
 
+    def test_a_title_with_a_line_break_stays_in_one_row(self):
+        server = load_server()
+        server.SHARED_DISPLAY = ":101"
+        titles = {"0x1": "Meeting\nnotes\n", "0x2": "Editor\n"}
+
+        def run(args, **_):
+            if args[1] == "getwindowname":
+                out = titles[args[2]]
+            else:
+                out = "  Absolute upper-left X:  1\n  Absolute upper-left Y:  2\n  Width: 30\n  Height: 40\n"
+            return subprocess.CompletedProcess(args, 0, out, "")
+
+        with mock.patch.object(server, "xprop", side_effect=["window id # 0x1, 0x2", "", ""]), \
+                mock.patch.object(subprocess, "run", run):
+            self.assertEqual(server.windows(), "0x1 1 2 30 40 Meeting notes\n0x2 1 2 30 40 Editor")
+
     def test_the_socket_file_of_a_killed_x_server_is_not_a_screen(self):
         server = load_server()
         with tempfile.TemporaryDirectory() as tmp:

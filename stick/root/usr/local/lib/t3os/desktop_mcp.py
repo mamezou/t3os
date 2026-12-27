@@ -246,7 +246,8 @@ def app_windows(d: str, first_only: bool = False) -> list[str] | None:
             continue
         place = re.findall(r"^  (?:Absolute upper-left [XY]|Width|Height): +(-?\d+)$", geo.stdout, re.M)
         if len(place) >= 4:
-            rows.append(f"{wid} {' '.join(place[-4:])} {name.stdout.strip()}")
+            title = " ".join(name.stdout.strip().splitlines())  # one row per window
+            rows.append(f"{wid} {' '.join(place[-4:])} {title}")
     return rows
 
 
