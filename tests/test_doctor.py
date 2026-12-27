@@ -99,6 +99,11 @@ class WatchdogTests(unittest.TestCase):
 
 
 class OrphanTests(unittest.TestCase):
+    def test_a_failed_process_scan_is_not_a_clean_result(self):
+        for rc, err in ((None, "timed out after 10s"), (1, "ps failed")):
+            with self.subTest(err=err), mock.patch.object(doctor, "run", return_value=(rc, "", err)):
+                self.assertEqual(doctor.jobs_orphans(None), (doctor.WARN, "cannot read the process list"))
+
     def test_a_service_of_its_own_is_not_an_orphan(self):
         units = {"11": "app.slice/run-u5.service", "12": "app.slice/t3code.service", "13": "session-4.scope"}
         rows = ["10 1 9-00:00:00 /usr/lib/systemd/systemd --user", *(f"{pid} 10 2-00:00:00 node vite" for pid in units)]
