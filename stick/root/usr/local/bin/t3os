@@ -598,7 +598,10 @@ def update(args: argparse.Namespace) -> None:
         line.update(done_line(now, start))
     append({**line, "by": agent()})
     if args.action != "start":  # an agent can die in the middle, and then the next session must hear about it
-        notice_state(told=time.time())
+        try:
+            notice_state(told=time.time())
+        except OSError as error:  # the record is saved, and a second try would find no open update
+            print(f"The update record is saved. Only the notice cache could not be written: {error}", file=sys.stderr)
     print(f"{test_note()}Recorded: {line['kind']}. This PC runs {label(line)}.")
     if args.action == "start":
         print(f"Update target: {newest.version} ({newest.commit}).")

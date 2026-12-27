@@ -385,6 +385,16 @@ class UpdateTests(CommandTests):
         self.assertEqual(t3os.history()[1], 1, "the broken line stays, and nothing else broke")
         self.assertEqual(self.run_command("update", "start")[0], 1, "nothing newer")
 
+    def test_a_cache_that_cannot_be_written_does_not_hide_the_record(self):
+        self.publish(NEW)
+        self.assertEqual(self.run_command("update", "start")[0], 0)
+        with mock.patch.object(t3os, "CACHE", Path("/dev/null/x")):  # fails for root too
+            code, out = self.run_command("update", "done", stdin='{"applied": []}')
+        self.assertEqual(code, 0, out)
+        self.assertIn("Only the notice cache could not be written", out)
+        self.assertIn("Recorded: updated.", out)
+        self.assertEqual(self.lines()[-1]["kind"], "updated")
+
     def test_info_keeps_pending_items_after_later_history_entries(self):
         self.publish(NEW)
         self.assertEqual(self.run_command("update", "start")[0], 0)
