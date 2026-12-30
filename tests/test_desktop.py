@@ -448,6 +448,25 @@ class SpaceDaemonTests(unittest.TestCase):
         self.assertIn("--property=ExitType=cgroup", app[:app.index("--")])
         self.assertNotIn("--property=ExitType=cgroup", own)
 
+    def test_the_window_manager_and_the_bar_stop_before_the_x_server(self):
+        in_space, run = load_space().in_space, self.mocks["subprocess"].run
+        in_space.__globals__["subprocess"] = self.mocks["subprocess"]
+        self.mocks["in_space"].side_effect = in_space
+        n = self.space.Spaces().create("Claude")
+        options = {}
+        for call in run.call_args_list:
+            argv = call.args[0]
+            if argv[0] == "systemd-run":
+                end = argv.index("--")
+                options[os.path.basename(argv[end + 1])] = argv[:end]
+        self.assertEqual(set(options), {"Xvnc", "openbox", "panel"})
+        x_units = [arg.split("=", 1)[1] for arg in options["Xvnc"] if arg.startswith("--unit=")]
+        self.assertEqual(len(x_units), 1)
+        self.assertRegex(x_units[0], rf"^t3os-space-{n}-x-[0-9a-f]{{8}}\.service$")
+        # systemd stops units in the reverse order of After=.
+        for client in ("openbox", "panel"):
+            self.assertIn(f"--property=After={x_units[0]}", options[client])
+
     def test_a_screen_waits_for_its_session_and_for_no_other(self):
         space, spaces, killed, shell = self.space, self.space.SPACES, set(), self.by_key / "login"
         space.x_runs = lambda n: n not in killed
